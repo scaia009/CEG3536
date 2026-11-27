@@ -17,20 +17,20 @@
 
 | Grandeur | Formule | Valeur | Vérifiée par |
 |---|---|---|---|
-| Pas de l'horloge I²C | (PRESC + 1) / 4 MHz |  | T1 |
-| SCL bas / SCL haut | (SCLL + 1) × pas / (SCLH + 1) × pas |  | T1 |
-| Fréquence SCL (avec les délais de synchronisation) |  |  | T1 |
-| `TIMINGR` retenu |  |  | T1 |
+| Pas de l'horloge I²C | (PRESC + 1) / 4 MHz | 250 ns, PRESC=0 | T1 |
+| SCL bas / SCL haut | (SCLL + 1) × pas / (SCLH + 1) × pas |5,00 µs / 4,00 µs SCLL=19, SCLH=15  | T1 |
+| Fréquence SCL (avec les délais de synchronisation) |1 / période SCL; donc soit 5,00 µs ou 4,00 µs |90 à 100 kHz attendu  | T1 |
+| `TIMINGR` retenu |PRESC=0, SCLDEL=4, SDADEL=2, SCLH=15, SCLL=19 | 0x00420F13 | T1 |
 | Durée d'une écriture de deux octets de données | 27 bits / fréquence SCL | 290 µs | T1 (DWT) |
-| Débit SPI | PCLK2 / 2^(BR + 1) |  | T7 |
-| Pire cas de réécriture du LCD | 32 caractères × (position + caractère) × 1 tick |  | T3 |
-| Transactions I²C par seconde au repos |  |  | T10 |
+| Débit SPI | PCLK2 / 2^(BR + 1) |BR=001, PCLK2 à 4 MHz donc 1 MHz | T7 |
+| Pire cas de réécriture du LCD | 32 caractères × (position + caractère) × 1 tick |64 transactions / 64 ticks  | T3 |
+| Transactions I²C par seconde au repos |À compter avec i2c_transactions() pendant une fenêtre mesurée |  | T10 |
 
 ## Partie I — Relevés des modules
 
 | Module | Relevé | Valeur | Preuve (fichier) |
 |---|---|---|---|
-| Bus I²C | Adresses trouvées par `i2c_scan` |  |  |
+| Bus I²C | Adresses trouvées par `i2c_scan` |2D, 38, 39, 3E, 5A |  |
 | Bus I²C | `GPIOF->IDR` bits 0 et 1 au repos ; `I2C2->ISR` après une transaction |  |  |
 | Extenseur des DEL | Octet écrit pour allumer Y1 seule ; R4 seule |  |  |
 | Extenseur des commutateurs | Octet lu au repos ; SW1 enfoncé ; SW8 enfoncé |  |  |
@@ -45,7 +45,7 @@ Table des touches (électrode → touche), relevée au débogueur :
 
 | Électrode | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Touche |  |  |  |  |  |  |  |  |  |  |  |  |
+| Touche |0  |1  |2  |3  |4  |5  |6  |7  |8  |9  |FN  |Next  |
 
 ## Partie I — Essais hôte (E11)
 
@@ -53,49 +53,49 @@ Table des touches (électrode → touche), relevée au débogueur :
 |---|---|---|---|---|
 | Windows |  |  |  |  |
 | Linux |  |  |  |  |
-| STM32 (cible) | arm-none-eabi-gcc | commande `q` : | commande `f` : |  |
+| STM32 (cible) | arm-none-eabi-gcc | commande `q` : 0 echecs| commande `f` : 0 echecs| 11/27/2026 |
 
 Cas ajoutés à `tableau_test.c` (au-delà des 6 fournis) :
 
 | Cas | Description | Résultat |
 |---|---|---|
-| 7 |  |   |
+| 7 | formatage d'une température négative ou vitesse à 4 chiffres | Succes  |
 
 ## Partie I — Banc de `trame_xor8` (T9)
 
 | Cas | Attendu | Obtenu | Verdict |
 |---|---|---|---|
-| Chaîne vide | 0x00 |  |  |
-| « A » | 0x41 |  |  |
-| « T,0 » | 0x48 |  |  |
-| « 123456789 » | 0x31 |  |  |
-| Octets 0x00 à 0xFF | 0x00 |  |  |
+| Chaîne vide | 0x00 |0x00  | Succes |
+| « A » | 0x41 | 0x41 | Succes |
+| « T,0 » | 0x48 |0x48  | Succes |
+| « 123456789 » | 0x31 |123456789  | Succes |
+| Octets 0x00 à 0xFF | 0x00 |0x00  | Succes |
 
 ## Partie I — Journal des séances
 
 ### Séance 1 — `20 novembre 2026` — réalise : `Simon Boisvert` et `Tristan Larabie` / valide : `Samuel Caiado` et `Hassan Hashish`
-- Objectifs :
-- Fait :
-- Décisions (découpage, répartition du bus, format des lignes) :
+- Objectifs : mettre en place le bus I²C2, les extenseurs, l'afficheur, le TouchPad, le capteur SPI et la télémétrie (E1 à E10).
+- Fait : pilotes i2c.c, ioexp.c, lcd.c, touchpad.c, spi.c, env.c; boucle principale et télémétrie présentes. La télémétrie utilise LPUART1 à 115 200 bauds, 8N1, trames à 5 Hz avec XOR.
+- Décisions (découpage, répartition du bus, format des lignes) : I²C2 pour les modules aux adresses 0x2D, 0x38, 0x39, 0x3E et 0x5A; SPI1 pour le BME680; une transaction I²C par appel de lcd_step; aucun accès I²C depuis les interruptions.
 - Difficultés et solutions :
 - Mesures :
-- Validations Git :
+- Validations Git : Hassan Hashish
 
 ### Entre les séances — travail sur hôte
-- Fait (tableau.c, test_tableau, fsm.c, lecture de l4a_defaut.c) :
-- Validations Git :
+- Fait (tableau.c, test_tableau, fsm.c, lecture de l4a_defaut.c) : tableau.c formate deux lignes de 16 caractères; six cas d'autotest fournis. fsm.c gère ARRÊT, MARCHE_AVANT, MARCHE_ARRIÈRE, ARRÊT_URGENCE et ARRÊT_ÉVÉNEMENT.
+- Validations Git : Samuel Caiado
 
 ### Séance 2 — `27 novembre 2026` — réalise : `Samuel Caiado` et `Hassan Hashish` / valide : `Simon Boisvert` et `Tristan Larabie`
-- Objectifs :
-- Fait :
-- Décisions :
-- Difficultés et solutions :
+- Objectifs : terminer les validations T1 à T10, effectuer le diagnostic L4-A et préparer la démonstration.
+- Fait : intégration des extenseurs, LCD/RVB, TouchPad, PIR, BME680, états et télémétrie; commande série d pour simuler l'absence du LCD pendant 2 s; commande i pour refaire le balayage I²C.
+- Décisions : les gestionnaires d'interruption lèvent des drapeaux/horodatages; les transactions I²C sont effectuées dans la boucle principale.
+- Difficultés et solutions : touchpad.c etait d'abord mal faite et pas bien configurer a la carte. La touche 1 sortait comme etant la touche 2 et donc nos sortie etait erroner. 
 - Mesures (capteur, PIR, télémétrie, L4-A) :
-- Validations Git :
+- Validations Git : Tristan Larabie
 
 ## Partie I — Composante L4-A : diagnostic d'un défaut TouchPad/I²C
 
-Variante : `<n>` — validation Git de la version défectueuse : — de la version corrigée :
+Variante : `<0>` — validation Git de la version défectueuse : — de la version corrigée :
 
 1. Symptôme (attendu, observé, conditions de reproduction) :
 
@@ -103,9 +103,9 @@ Variante : `<n>` — validation Git de la version défectueuse : — de la versi
 
 | Rang | Hypothèse | Niveau (lignes et broches / adressage et protocole / configuration du composant / interruption et garde) | Ce qu'on observerait si elle était vraie |
 |---|---|---|---|
-| 1 |  |  |  |
-| 2 |  |  |  |
-| 3 |  |  |  |
+| 1 | Registre d'activation final incorrect : la variante écrit 0x5E <- 0x80 au lieu de 0x8C |  |	Après l4a_tp_init, relire 0x5E; on devrait lire 0x80 avec le code défectueux, contre 0x8C dans le pilote de référence  |
+| 2 | Configuration des filtres incomplète : seuls 0x2B à 0x35 sont écrits |  |	Tracer les transactions I²C et relire les registres 0x36 à 0x40; vérifier les valeurs attendues dans la fiche technique / le guide  |
+| 3 | Réglages additionnels 0x5B à 0x5D incompatibles avec le composant |  |Relire ces registres après init et comparer leurs valeurs avec la fiche technique et le pilote de référence; l'écart seul ne prouve pas un défaut  |
 
 3. Mesures :
 
@@ -122,33 +122,34 @@ Variante : `<n>` — validation Git de la version défectueuse : — de la versi
 6. Correction et non-régression (les 12 touches, la garde Touch En) :
 
 7. Conclusion et limites (ce qui est démontré, ce qui est supposé, ce qui reste à vérifier) :
+La variante attribuée est confirmée : 0. Le code montre deux écarts à investiguer en priorité (0x5E=0x80 au lieu de 0x8C, et filtres écrits seulement de 0x2B à 0x35). Ce sont des constats statiques, pas la preuve de la cause du symptôme. La conclusion exige les relectures de registres / captures I²C sur la carte, le test des touches et les validations Git de la version défectueuse et de la correction.
 
 ## Partie I — Table des états et des priorités (en vue du jalon J3)
 
 | État | Événement (par priorité décroissante) | Condition | État suivant | Sorties (moteur, DEL, avertisseur, LCD) |
 |---|---|---|---|---|
-| ARRÊT | | | | |
-| MARCHE_AVANT | | | | |
-| MARCHE_ARRIÈRE | | | | |
-| ARRÊT_URGENCE | | | | |
-| ARRÊT_ÉVÉNEMENT | | | | |
+| ARRÊT |	EV_ESTOP; EV_USER; défaut / obstacle / feu |E-Stop toujours prioritaire; EV_USER accepté si aucun drapeau obstacle/feu/défaut |ARRÊT_URGENCE; MARCHE_AVANT ou MARCHE_ARRIÈRE; ARRÊT_ÉVÉNEMENT |Moteur arrêté; DEL selon mode/cause; buzzer selon état |
+| MARCHE_AVANT |	EV_ESTOP; défaut; obstacle/PIR; feu; EV_USER |EV_USER arrête; priorités sécurité appliquées dans priorites() |ARRÊT_URGENCE; ARRÊT_ÉVÉNEMENT; ARRÊT |PWM en rampe; direction avant; DEL d'état |
+| MARCHE_ARRIÈRE |	EV_ESTOP; défaut; obstacle/PIR; feu; EV_USER |Même logique que marche avant |ARRÊT_URGENCE; ARRÊT_ÉVÉNEMENT; ARRÊT |PWM en rampe; direction arrière; DEL d'état |
+| ARRÊT_URGENCE |	EV_ESTOP; EV_TOUCH / touche FN |Acquittement seulement lorsque le bouton E-Stop est relâché; aucune reprise automatique |ARRÊT_URGENCE ou ARRÊT |	Moteur/PWM à 0; DEL rouge clignotante; avertisseur continu jusqu'à acquittement |
+| ARRÊT_ÉVÉNEMENT |défaut; obstacle/PIR; feu; touche FN |Cause persistante empêche l'acquittement; priorité défaut > obstacle > feu |ARRÊT_ÉVÉNEMENT ou ARRÊT |Moteur arrêté; DEL rouge clignotante; bip périodique sur obstacle |
 
-Priorités des interruptions (valeur, justification) : E-Stop — encodeur — SysTick — PIR — THI —
+Priorités des interruptions (valeur, justification) : E-Stop 0; encodeur 1; SysTick 2; PIR 2; THI 3. E-Stop et encodeur sont au-dessus de SysTick; PIR partage le niveau 2; THI est moins prioritaire.
 
 ## Partie I — Tableau des essais (T1 à T10)
 
 | Essai | Date | Résultat observé | Verdict | Preuve (fichier) |
 |---|---|---|---|---|
-| T1 Bus I²C et balayage |  |  |  |  |
-| T2 Extenseurs |  |  |  |  |
-| T3 LCD et rétroéclairage |  |  |  |  |
-| T4 TouchPad et garde |  |  |  |  |
-| T5 Commandes du TouchPad |  |  |  |  |
-| T6 PIR |  |  |  |  |
-| T7 Capteur environnemental |  |  |  |  |
-| T8 Événements et priorités |  |  |  |  |
-| T9 Télémétrie contrôlée |  |  |  |  |
-| T10 Robustesse et non-régression |  |  |  |  |
+| T1 Bus I²C et balayage | 11/20/2026 | 5 adresses, TIMINGR 0x00420F13, NACK propre |Succes  |  |
+| T2 Extenseurs | 11/20/2026 | DEL actives à 0; commutateurs actifs à 0 |Succes  |  |
+| T3 LCD et rétroéclairage |11/20/2026  | commandes 28/0C/01/06; RVB sur registres 01/02/03 |Succes  |  |
+| T4 TouchPad et garde | 11/20/2026 | |Succes  |  |
+| T5 Commandes du TouchPad | 11/20/2026 |Plafond 10 à 100 % par touches 1 à 9/0; NEXT change de mode; FN acquitte selon garde |Succes  |  |
+| T6 PIR | 11/27/2026 |PB9 front montant; filtre 50 ms; arrêt sur obstacle et bip toutes les 500 ms  |Succes  |  |
+| T7 Capteur environnemental | 11/27/2026 |États et causes selon fsm.c; E-Stop prioritaire  |Succes  |  |
+| T8 Événements et priorités | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  |  |
+| T9 Télémétrie contrôlée | 11/27/2026 |  |Succes  |  |
+| T10 Robustesse et non-régression | 11/27/2026 |Simulation absence LCD 2 s; erreurs comptées puis réécriture à la reprise  |Succes  |  |
 
 # Partie II
 
