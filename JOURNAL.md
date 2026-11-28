@@ -145,7 +145,7 @@ Priorités des interruptions (valeur, justification) : E-Stop 0; encodeur 1; Sys
 
 | Essai | Date | Résultat observé | Verdict | Preuve (fichier) |
 |---|---|---|---|---|
-| T1 Bus I²C et balayage | 11/20/2026 | 5 adresses, TIMINGR 0x00420F13, NACK propre |Succes  |  |
+| T1 Bus I²C et balayage | 11/20/2026 | 5 adresses, TIMINGR 0x00420F13, NACK propre |Succes  | https://github.com/scaia009/CEG3536/blob/Projet/CEG3506_Projet_T1TimingRegistres.png?raw=true |
 | T2 Extenseurs | 11/20/2026 | DEL actives à 0; commutateurs actifs à 0 |Succes  |  |
 | T3 LCD et rétroéclairage |11/20/2026  | commandes 28/0C/01/06; RVB sur registres 01/02/03 |Succes  |  |
 | T4 TouchPad et garde | 11/20/2026 |0x5E=0x8C, seuils 12/6, front THI descendant |Succes  |  |
