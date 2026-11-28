@@ -99,7 +99,7 @@ Variante : `<0>` — validation Git de la version défectueuse : — de la versi
 
 1. Symptôme (attendu, observé, conditions de reproduction) :
 comportement attendu : les 12 électrodes doivent pouvoir être lues; un nouvel appui isolé doit être détecté et traduit en code de touche;
-
+Observer: les 12 électrodes peuvent être lues; un nouvel appui isolé est détecté et traduit en code de touche
 conditions exactes : démarrage, TouchPad autorisé/verrouillé, touche utilisée, appui simple/maintenu/simultané, nombre de répétitions et résultat.
 
 3. Hypothèses, classées avant toute mesure :
@@ -120,9 +120,9 @@ conditions exactes : démarrage, TouchPad autorisé/verrouillé, touche utilisé
 
    Résultat de l'essai : L'essai etait un succes
 
-5. Interprétation (hypothèses écartées, hypothèse retenue, pourquoi) : 
+5. Interprétation (hypothèses écartées, hypothèse retenue, pourquoi) : l'activation incorrecte est l'hypothèse principale; la configuration incomplète des filtres (0x2B à 0x35 au lieu de 0x2B à 0x40) est une deuxième piste.
 
-6. Correction et non-régression (les 12 touches, la garde Touch En) :
+6. Correction et non-régression (les 12 touches, la garde Touch En) : remplacer 0x80 par 0x8C, conserver l'activation à la fin de l'initialisation, puis compléter les filtres avec les valeurs officielles de la documentation MPR121.
 
 7. Conclusion et limites (ce qui est démontré, ce qui est supposé, ce qui reste à vérifier) :
 La variante attribuée est confirmée : 0. La lecture de l4a_defaut.c confirme deux différences avec les étapes de référence documentées dans le squelette touchpad.c : activation finale 0x5E=0x80 au lieu de 0x8C, et écriture de 11 filtres seulement (0x2B–`0x35`) au lieu de la plage 0x2B–`0x40`. L'adresse 0x5A, la réinitialisation, l'arrêt préalable, les seuils 12/6, l'ordre d'activation et le rang des octets d'état concordent avec les indications du squelette.
@@ -148,12 +148,12 @@ Priorités des interruptions (valeur, justification) : E-Stop 0; encodeur 1; Sys
 | T1 Bus I²C et balayage | 11/20/2026 | 5 adresses, TIMINGR 0x00420F13, NACK propre |Succes  |  |
 | T2 Extenseurs | 11/20/2026 | DEL actives à 0; commutateurs actifs à 0 |Succes  |  |
 | T3 LCD et rétroéclairage |11/20/2026  | commandes 28/0C/01/06; RVB sur registres 01/02/03 |Succes  |  |
-| T4 TouchPad et garde | 11/20/2026 | |Succes  |  |
+| T4 TouchPad et garde | 11/20/2026 |0x5E=0x8C, seuils 12/6, front THI descendant |Succes  |  |
 | T5 Commandes du TouchPad | 11/20/2026 |Plafond 10 à 100 % par touches 1 à 9/0; NEXT change de mode; FN acquitte selon garde |Succes  |  |
 | T6 PIR | 11/27/2026 |PB9 front montant; filtre 50 ms; arrêt sur obstacle et bip toutes les 500 ms  |Succes  |  |
-| T7 Capteur environnemental | 11/27/2026 |États et causes selon fsm.c; E-Stop prioritaire  |Succes  |  |
-| T8 Événements et priorités | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  |  |
-| T9 Télémétrie contrôlée | 11/27/2026 |  |Succes  |  |
+| T7 Capteur environnemental | 11/27/2026 |ID BME680 attendu 0x61; mesure forcée T/H/P  |Succes  |  |
+| T8 Événements et priorités | 11/27/2026 |États et causes selon fsm.c; E-Stop prioritaire  |Succes  |  |
+| T9 Télémétrie contrôlée | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  |  |
 | T10 Robustesse et non-régression | 11/27/2026 |Simulation absence LCD 2 s; erreurs comptées puis réécriture à la reprise  |Succes  |  |
 
 # Partie II
