@@ -24,7 +24,7 @@
 | Durée d'une écriture de deux octets de données | 27 bits / fréquence SCL | 290 µs | T1 (DWT) |
 | Débit SPI | PCLK2 / 2^(BR + 1) |BR=001, PCLK2 à 4 MHz donc 1 MHz | T7 |
 | Pire cas de réécriture du LCD | 32 caractères × (position + caractère) × 1 tick |64 transactions / 64 ticks  | T3 |
-| Transactions I²C par seconde au repos |À compter avec i2c_transactions() pendant une fenêtre mesurée |  | T10 |
+| Transactions I²C par seconde au repos |À compter avec i2c_transactions() pendant une fenêtre mesurée | 0,45ms  | T10 |
 
 ## Partie I — Relevés des modules
 
