@@ -145,15 +145,15 @@ Priorités des interruptions (valeur, justification) : E-Stop 0; encodeur 1; Sys
 
 | Essai | Date | Résultat observé | Verdict | Preuve (fichier) |
 |---|---|---|---|---|
-| T1 Bus I²C et balayage | 11/20/2026 | 5 adresses, TIMINGR 0x00420F13, NACK propre |Succes  | https://github.com/scaia009/CEG3536/blob/Projet/CEG3506_Projet_T1TimingRegistres.png?raw=true |
-| T2 Extenseurs | 11/20/2026 | DEL actives à 0; commutateurs actifs à 0 |Succes  |  |
+| T1 Bus I²C et balayage | 11/20/2026 | 5 adresses, TIMINGR 0x00420F13, NACK propre |Succes  | <img width="445" height="492" alt="image" src="https://github.com/user-attachments/assets/7b9ea7d5-5316-47dc-823e-1621cb9ab06f" /> <img width="681" height="452" alt="image" src="https://github.com/user-attachments/assets/144b03cf-a096-4909-a6d7-15f16943e0f5" /> |
+| T2 Extenseurs | 11/20/2026 | DEL actives à 0; commutateurs actifs à 0 |Succes  | <img width="1535" height="912" alt="image" src="https://github.com/user-attachments/assets/a412c20a-8edd-4637-ad1b-cac0b573f0a0" /> <img width="1535" height="907" alt="image" src="https://github.com/user-attachments/assets/ada3c22d-fb70-4e8b-a67c-a5b77c120c0c" /> <img width="1532" height="906" alt="image" src="https://github.com/user-attachments/assets/b3050418-28ae-40ed-a940-a27f3f934327" /> |
 | T3 LCD et rétroéclairage |11/20/2026  | commandes 28/0C/01/06; RVB sur registres 01/02/03 |Succes  |  |
-| T4 TouchPad et garde | 11/20/2026 |0x5E=0x8C, seuils 12/6, front THI descendant |Succes  |  |
+| T4 TouchPad et garde | 11/20/2026 |0x5E=0x8C, seuils 12/6, front THI descendant |Succes  |<img width="1535" height="910" alt="image" src="https://github.com/user-attachments/assets/ccaf7b0d-49b7-4d8b-aacd-41372aea215d" /> <img width="1535" height="912" alt="image" src="https://github.com/user-attachments/assets/daf2cd9f-ab7d-4e90-9ba4-d7b9d2ad0399" /> <img width="1522" height="911" alt="image" src="https://github.com/user-attachments/assets/06787e1b-f657-4e20-98ce-77f589fdb3bd" /> |
 | T5 Commandes du TouchPad | 11/20/2026 |Plafond 10 à 100 % par touches 1 à 9/0; NEXT change de mode; FN acquitte selon garde |Succes  |  |
-| T6 PIR | 11/27/2026 |PB9 front montant; filtre 50 ms; arrêt sur obstacle et bip toutes les 500 ms  |Succes  |  |
-| T7 Capteur environnemental | 11/27/2026 |ID BME680 attendu 0x61; mesure forcée T/H/P  |Succes  |  |
+| T6 PIR | 11/27/2026 |PB9 front montant; filtre 50 ms; arrêt sur obstacle et bip toutes les 500 ms  |Succes  |<img width="1535" height="890" alt="image" src="https://github.com/user-attachments/assets/305e117d-b852-4789-b0a0-1ebffcc65829" /> <img width="1535" height="912" alt="image" src="https://github.com/user-attachments/assets/15809d36-68fc-4a9a-8a66-80878bc70275" /> <img width="1532" height="910" alt="image" src="https://github.com/user-attachments/assets/4882dd1f-2fe1-4cd4-b5c2-cb49517f4418" />|
+| T7 Capteur environnemental | 11/27/2026 |ID BME680 attendu 0x61; mesure forcée T/H/P  |Succes  | <img width="1535" height="906" alt="image" src="https://github.com/user-attachments/assets/bc296104-3b53-4b94-8764-0be9b989510b" />|
 | T8 Événements et priorités | 11/27/2026 |États et causes selon fsm.c; E-Stop prioritaire  |Succes  |  |
-| T9 Télémétrie contrôlée | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  |  |
+| T9 Télémétrie contrôlée | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  | <img width="1535" height="922" alt="image" src="https://github.com/user-attachments/assets/796a3323-ab01-46e3-993d-4b7df846b564" /> <img width="1535" height="911" alt="image" src="https://github.com/user-attachments/assets/19357b0d-a784-4c96-b1fc-4ca6d04b7616" /> |
 | T10 Robustesse et non-régression | 11/27/2026 |Simulation absence LCD 2 s; erreurs comptées puis réécriture à la reprise  |Succes  |  |
 
 # Partie II
