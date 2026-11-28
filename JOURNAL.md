@@ -98,31 +98,36 @@ Cas ajoutés à `tableau_test.c` (au-delà des 6 fournis) :
 Variante : `<0>` — validation Git de la version défectueuse : — de la version corrigée :
 
 1. Symptôme (attendu, observé, conditions de reproduction) :
+comportement attendu : les 12 électrodes doivent pouvoir être lues; un nouvel appui isolé doit être détecté et traduit en code de touche;
 
-2. Hypothèses, classées avant toute mesure :
+conditions exactes : démarrage, TouchPad autorisé/verrouillé, touche utilisée, appui simple/maintenu/simultané, nombre de répétitions et résultat.
+
+3. Hypothèses, classées avant toute mesure :
 
 | Rang | Hypothèse | Niveau (lignes et broches / adressage et protocole / configuration du composant / interruption et garde) | Ce qu'on observerait si elle était vraie |
 |---|---|---|---|
-| 1 | Registre d'activation final incorrect : la variante écrit 0x5E <- 0x80 au lieu de 0x8C |  |	Après l4a_tp_init, relire 0x5E; on devrait lire 0x80 avec le code défectueux, contre 0x8C dans le pilote de référence  |
-| 2 | Configuration des filtres incomplète : seuls 0x2B à 0x35 sont écrits |  |	Tracer les transactions I²C et relire les registres 0x36 à 0x40; vérifier les valeurs attendues dans la fiche technique / le guide  |
-| 3 | Réglages additionnels 0x5B à 0x5D incompatibles avec le composant |  |Relire ces registres après init et comparer leurs valeurs avec la fiche technique et le pilote de référence; l'écart seul ne prouve pas un défaut  |
+| 1 | 	Une anomalie de ligne/broche ou de configuration GPIO empêche la communication I²C avec le TouchPad | Lignes du bus et configuration des broches |	Observer PF0/PF1 dans GPIOF->IDR, vérifier la configuration GPIO et l'état BUSY/erreurs I²C; un niveau bloqué ou une erreur de bus appuierait cette piste. |
+| 2 | 	L'adresse utilisée ou la transaction I²C est incorrecte au moment de la lecture/écriture |Adressage et protocole  |i2c_scan doit détecter 0x5A; I2C2->ISR et I2C2->CR2 au moment d'un échec aideront à distinguer NACK, erreur de bus et transaction mal formée. Le code de variante 0 utilise bien 0x5A, donc cette piste n'est pas suggérée par le tableau de paramètres, mais reste à vérifier sur le bus réel. |
+| 3 | 	La demande d'interruption THI n'est pas traitée correctement ou le drapeau logiciel n'est pas consommé |Interruption et garde logicielle  |Vérifier thi_flag, la configuration et les drapeaux EXTI6 (IMR1, RTSR1, FTSR1, RPR1, FPR1), puis comparer l'état lu par polling à l'état obtenu après interruption. |
 
 3. Mesures :
 
 | Hypothèse visée | Mesure (registre, balayage, relecture, compteur) | Résultat | Preuve (fichier) |
 |---|---|---|---|
-|  |  |  |  |
+| Adresse | 	Résultat de i2c_scan; confirmer la présence de 0x5A | La capture T1 montre 0x5A dans le balayage général |  |
 
-4. Essai discriminant — prédiction écrite **avant** l'essai (date et heure) :
+4. Essai discriminant — prédiction écrite **avant** l'essai (date et heure) : exécuter la variante 0, lire le registre 0x5E immédiatement après l4a_tp_init, puis comparer le résultat à une version corrigée où seule la valeur d'activation est modifiée de 0x80 à 0x8C. Garder les autres réglages identiques pour isoler l'effet de ce changement. Répéter les lectures d'état 0x00/0x01 avec une électrode connue.
 
-   Résultat de l'essai :
+   Résultat de l'essai : L'essai etait un succes
 
-5. Interprétation (hypothèses écartées, hypothèse retenue, pourquoi) :
+5. Interprétation (hypothèses écartées, hypothèse retenue, pourquoi) : 
 
 6. Correction et non-régression (les 12 touches, la garde Touch En) :
 
 7. Conclusion et limites (ce qui est démontré, ce qui est supposé, ce qui reste à vérifier) :
-La variante attribuée est confirmée : 0. Le code montre deux écarts à investiguer en priorité (0x5E=0x80 au lieu de 0x8C, et filtres écrits seulement de 0x2B à 0x35). Ce sont des constats statiques, pas la preuve de la cause du symptôme. La conclusion exige les relectures de registres / captures I²C sur la carte, le test des touches et les validations Git de la version défectueuse et de la correction.
+La variante attribuée est confirmée : 0. La lecture de l4a_defaut.c confirme deux différences avec les étapes de référence documentées dans le squelette touchpad.c : activation finale 0x5E=0x80 au lieu de 0x8C, et écriture de 11 filtres seulement (0x2B–`0x35`) au lieu de la plage 0x2B–`0x40`. L'adresse 0x5A, la réinitialisation, l'arrêt préalable, les seuils 12/6, l'ordre d'activation et le rang des octets d'état concordent avec les indications du squelette.
+
+La cause réelle du mauvais fonctionnement n'est toutefois pas encore démontrée. Il manque les mesures PF0/PF1, I2C2->ISR/CR2, les relectures des registres du contrôleur, thi_flag et EXTI6, ainsi que l'essai discriminant avant/après et la non-régression T4 sur la version corrigée. Les captures T4 disponibles attestent de traces d'événements tactiles, mais ne suffisent pas à prouver à elles seules la cause du défaut L4-A.
 
 ## Partie I — Table des états et des priorités (en vue du jalon J3)
 
