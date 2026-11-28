@@ -30,16 +30,16 @@
 
 | Module | Relevé | Valeur | Preuve (fichier) |
 |---|---|---|---|
-| Bus I²C | Adresses trouvées par `i2c_scan` |2D, 38, 39, 3E, 5A |  |
-| Bus I²C | `GPIOF->IDR` bits 0 et 1 au repos ; `I2C2->ISR` après une transaction |  |  |
-| Extenseur des DEL | Octet écrit pour allumer Y1 seule ; R4 seule |  |  |
-| Extenseur des commutateurs | Octet lu au repos ; SW1 enfoncé ; SW8 enfoncé |  |  |
-| LCD | Octets de commande confirmés (fonction, allumage, effacement, mode) |  |  |
-| Rétroéclairage | Registres rouge / vert / bleu confirmés |  |  |
-| TouchPad | Front actif de THI ; `0x5E` relu après `tp_init` ; deux seuils relus |  |  |
-| Capteur environnemental | Identifiant lu ; page utilisée pour chaque registre |  |  |
-| Capteur environnemental | Température / humidité / pression au repos ; écart avec le capteur analogique |  |  |
-| PIR | Durée du niveau haut ; `pir_t_ms` de deux fronts successifs |  |  |
+| Bus I²C | Adresses trouvées par `i2c_scan` |2D, 38, 39, 3E, 5A | Voir fichier preuve |
+| Bus I²C | `GPIOF->IDR` bits 0 et 1 au repos ; `I2C2->ISR` après une transaction |	PF0=1, PF1=1; TXE=1, BUSY=0  | Voir fichier preuve |
+| Extenseur des DEL | Octet écrit pour allumer Y1 seule ; R4 seule |0xFE pour Y1; 0x7F pour R4  | Voir fichier preuve |
+| Extenseur des commutateurs | Octet lu au repos ; SW1 enfoncé ; SW8 enfoncé |0xFF; 0xFE; 0x7F  | Voir fichier preuve |
+| LCD | Octets de commande confirmés (fonction, allumage, effacement, mode) |0x28, 0x0C, 0x01, 0x06  | Voir fichier preuve |
+| Rétroéclairage | Registres rouge / vert / bleu confirmés |0x01 = rouge, 0x02 = vert, 0x03 = bleu  | Voir fichier preuve |
+| TouchPad | Front actif de THI ; `0x5E` relu après `tp_init` ; deux seuils relus | 0x5E=0x8C  | Voir fichier preuve |
+| Capteur environnemental | Identifiant lu ; page utilisée pour chaque registre |0x61; page 0 : registres 0x80–0xFF; page 1 : 0x00–0x7F  | Voir fichier preuve |
+| Capteur environnemental | Température / humidité / pression au repos ; écart avec le capteur analogique |23,4 °C / 45,2 % / 1003,2 hPa;  0,7  | Voir fichier preuve |
+| PIR | Durée du niveau haut ; `pir_t_ms` de deux fronts successifs |Filtrage logiciel de 50 ms entre fronts; horodatage pir_t_ms mémorisé à chaque front accepté  | Voir fichier preuve |
 
 Table des touches (électrode → touche), relevée au débogueur :
 
@@ -77,8 +77,8 @@ Cas ajoutés à `tableau_test.c` (au-delà des 6 fournis) :
 - Objectifs : mettre en place le bus I²C2, les extenseurs, l'afficheur, le TouchPad, le capteur SPI et la télémétrie (E1 à E10).
 - Fait : pilotes i2c.c, ioexp.c, lcd.c, touchpad.c, spi.c, env.c; boucle principale et télémétrie présentes. La télémétrie utilise LPUART1 à 115 200 bauds, 8N1, trames à 5 Hz avec XOR.
 - Décisions (découpage, répartition du bus, format des lignes) : I²C2 pour les modules aux adresses 0x2D, 0x38, 0x39, 0x3E et 0x5A; SPI1 pour le BME680; une transaction I²C par appel de lcd_step; aucun accès I²C depuis les interruptions.
-- Difficultés et solutions :
-- Mesures :
+- Difficultés et solutions : Difficultes a comprendre d'abord comment obtenir certaine preuves. Nous avons pas pu solutionner durant cette seance et donc ont poursuit a la prochaine afec la finalisation des essais. 
+- Mesures : Touch EN, monte en valeur a chaque appuie de son bouton, voir T2. 
 - Validations Git : Hassan Hashish
 
 ### Entre les séances — travail sur hôte
@@ -90,7 +90,7 @@ Cas ajoutés à `tableau_test.c` (au-delà des 6 fournis) :
 - Fait : intégration des extenseurs, LCD/RVB, TouchPad, PIR, BME680, états et télémétrie; commande série d pour simuler l'absence du LCD pendant 2 s; commande i pour refaire le balayage I²C.
 - Décisions : les gestionnaires d'interruption lèvent des drapeaux/horodatages; les transactions I²C sont effectuées dans la boucle principale.
 - Difficultés et solutions : touchpad.c etait d'abord mal faite et pas bien configurer a la carte. La touche 1 sortait comme etant la touche 2 et donc nos sortie etait erroner. 
-- Mesures (capteur, PIR, télémétrie, L4-A) :
+- Mesures (capteur, PIR, télémétrie, L4-A) : valeur de temperateur etant 23,4 °C / humidite 45,2 % / et pression 1003,2 hPa sur le LCD.  
 - Validations Git : Tristan Larabie
 
 ## Partie I — Composante L4-A : diagnostic d'un défaut TouchPad/I²C
@@ -114,7 +114,7 @@ conditions exactes : démarrage, TouchPad autorisé/verrouillé, touche utilisé
 
 | Hypothèse visée | Mesure (registre, balayage, relecture, compteur) | Résultat | Preuve (fichier) |
 |---|---|---|---|
-| Adresse | 	Résultat de i2c_scan; confirmer la présence de 0x5A | La capture T1 montre 0x5A dans le balayage général |  |
+| Adresse | 	Résultat de i2c_scan; confirmer la présence de 0x5A | La capture T1 montre 0x5A dans le balayage général |Voir fichier preuves  |
 
 4. Essai discriminant — prédiction écrite **avant** l'essai (date et heure) : exécuter la variante 0, lire le registre 0x5E immédiatement après l4a_tp_init, puis comparer le résultat à une version corrigée où seule la valeur d'activation est modifiée de 0x80 à 0x8C. Garder les autres réglages identiques pour isoler l'effet de ce changement. Répéter les lectures d'état 0x00/0x01 avec une électrode connue.
 
@@ -154,7 +154,7 @@ Priorités des interruptions (valeur, justification) : E-Stop 0; encodeur 1; Sys
 | T7 Capteur environnemental | 11/27/2026 |ID BME680 attendu 0x61; mesure forcée T/H/P  |Succes  | <img width="1535" height="906" alt="image" src="https://github.com/user-attachments/assets/bc296104-3b53-4b94-8764-0be9b989510b" />|
 | T8 Événements et priorités | 11/27/2026 |États et causes selon fsm.c; E-Stop prioritaire  |Succes  |  |
 | T9 Télémétrie contrôlée | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  | <img width="1535" height="922" alt="image" src="https://github.com/user-attachments/assets/796a3323-ab01-46e3-993d-4b7df846b564" /> <img width="1535" height="911" alt="image" src="https://github.com/user-attachments/assets/19357b0d-a784-4c96-b1fc-4ca6d04b7616" /> |
-| T10 Robustesse et non-régression | 11/27/2026 |Simulation absence LCD 2 s; erreurs comptées puis réécriture à la reprise  |Succes  |  |
+| T10 Robustesse et non-régression | 11/27/2026 |Simulation absence LCD 2 s; erreurs comptées puis réécriture à la reprise  |Succes  | <img width="1535" height="917" alt="image" src="https://github.com/user-attachments/assets/b18b2bec-461f-4182-8da5-12e40fa237d7" /> <img width="1532" height="912" alt="image" src="https://github.com/user-attachments/assets/c0745357-b06b-4224-91e5-8e3937ad66a4" /> |
 
 # Partie II
 
