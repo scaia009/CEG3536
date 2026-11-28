@@ -51,8 +51,8 @@ Table des touches (électrode → touche), relevée au débogueur :
 
 | Plateforme | Compilateur et version | `test_evq` (réussis / échecs) | `test_tableau` (réussis / échecs) | Date et validation Git |
 |---|---|---|---|---|
-| Windows |  |  |  |  |
-| Linux |  |  |  |  |
+| Windows | gcc | 10 reussis  | 7 reussis | 11/27/2026 |
+| Linux | gcc 11.4.0  | 10 reussis| 7 resussis  |11/27/2026  |
 | STM32 (cible) | arm-none-eabi-gcc | commande `q` : 0 echecs| commande `f` : 0 echecs| 11/27/2026 |
 
 Cas ajoutés à `tableau_test.c` (au-delà des 6 fournis) :
