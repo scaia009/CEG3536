@@ -156,190 +156,484 @@ Priorités des interruptions (valeur, justification) : E-Stop 0; encodeur 1; Sys
 | T9 Télémétrie contrôlée | 11/27/2026 |Trames T, E, I terminées par XOR; checksum à vérifier  |Succes  | <img width="1535" height="922" alt="image" src="https://github.com/user-attachments/assets/796a3323-ab01-46e3-993d-4b7df846b564" /> <img width="1535" height="911" alt="image" src="https://github.com/user-attachments/assets/19357b0d-a784-4c96-b1fc-4ca6d04b7616" /> |
 | T10 Robustesse et non-régression | 11/27/2026 |Simulation absence LCD 2 s; erreurs comptées puis réécriture à la reprise  |Succes  | <img width="1535" height="917" alt="image" src="https://github.com/user-attachments/assets/b18b2bec-461f-4182-8da5-12e40fa237d7" /> <img width="1532" height="912" alt="image" src="https://github.com/user-attachments/assets/c0745357-b06b-4224-91e5-8e3937ad66a4" /> |
 
+
 # Partie II
+
+> **Jalon 3 — Partie II (E13 à E22, L5-A à L5-D).** Texte établi à partir du code disponible, des informations de l'équipe fournies et des **40 captures d'écran et photographies transmises**.
+>
+> **Convention :** « Observé » désigne un résultat visible sur une capture ; « Code » désigne une valeur ou un fonctionnement identifié dans le projet ; « À compléter » désigne une mesure, un commit ou une validation sans preuve suffisante.
+>
+> Les images sont liées au dossier `preuves/partie_II/` pour être affichées dans GitHub.
 
 ## Partie II — Rôles et rotation
 
 | Période | Réalise | Valide | Module sans matériel de chacun | Routine assembleur ou intégration de chacun |
 |---|---|---|---|---|
-| Entre les séances 1 et 2 (prise en main de l'outil) | `Simon Boisvert` / `Tristan Larabie` | `Samuel Caiado` / `Hassan Hashish` | • **Simon** : File d'événements (`evq.c`) & sections critiques<br>• **Samuel** : Table de transitions & automate (`tableau.c`, `fsm.c`) | • **Simon** : Primitives ASM de masquage d'interruptions (`PRIMASK`)<br>• **Samuel** : Interface d'adaptation automate (`automate.py` / cible) |
-| Séance 2 (24 / 27 nov.) | `Samuel Caiado` / `Hassan Hashish` | `Simon Boisvert` / `Tristan Larabie` | • **Tristan** : Régulateur PI et calcul vitesse (`regul.c`)<br>• **Hassan** : Gestion du trajet et surveillance (`trajet.c`, `surv.c`) | • **Tristan** : Routine ASM de calcul Q16.16 / Q8 pour le PI<br>• **Hassan** : Intégration des capteurs de sécurité (thermique, encodeur) |
-| Jalon J3 (27 nov.) | `Simon Boisvert` / `Samuel Caiado` | `Tristan Larabie` / `Hassan Hashish` | Validation croisée des modules hôte (`E11`, tests unitaires) | Démonstration et validation de la table des états/priorités |
-| Entre les séances 2 et 3 | `Tristan Larabie` / `Hassan Hashish` | `Simon Boisvert` / `Samuel Caiado` | • **Simon & Samuel** : Portage multiplateforme (`L5-C`, Windows/Linux)<br>• **Tristan & Hassan** : Bancs de test hors-cible (`test_trajet`, `test_regul`, `test_surv`) | • **Simon** : Couche d'abstraction matérielle (HAL/mock)<br>• **Tristan** : Calibration des gains Kp/Ki |
-| Séance 3 (1er / 4 déc.) | `Simon Boisvert` / `Tristan Larabie` | `Samuel Caiado` / `Hassan Hashish` | Validation des traces d'exécution (`L5-B`) et robustesse (`L5-A`) | Intégration complète sur le véhicule et essais T11–T18 |
-| Démonstration finale (4 / 8 déc.) | `Samuel Caiado` / `Hassan Hashish` | `Simon Boisvert` / `Tristan Larabie` | Finalisation du journal (`JOURNAL.md`) et montage vidéo | Présentation des scénarios S1 à S5 et défense technique |
+| Entre les séances 1 et 2 | Simon Boisvert / Tristan Larabie | Samuel Caiado / Hassan Hashish | Simon : file d'événements (`evq.c`) et sections critiques ; Samuel : table de transitions et automate (`tableau.c`, `fsm.c`) | Simon : masquage d'interruptions `PRIMASK` (`crit.s`) ; Samuel : adaptation du modèle `automate.py` / cible |
+| Séance 2 (24 / 27 nov.) | Samuel Caiado / Hassan Hashish | Simon Boisvert / Tristan Larabie | Tristan : régulateur PI et calcul vitesse (`regul.c`) ; Hassan : trajet et surveillance (`trajet.c`, `surv.c`) | Tristan : calcul en virgule fixe Q16.16 et Q8 ; Hassan : intégration des surveillances thermique et encodeur |
+| Jalon J3 (27 nov.) | Simon Boisvert / Samuel Caiado | Tristan Larabie / Hassan Hashish | Validation croisée des modules hôte (`E11`, essais unitaires) | Validation des états et des priorités |
+| Entre les séances 2 et 3 | Tristan Larabie / Hassan Hashish | Simon Boisvert / Samuel Caiado | Simon et Samuel : portage Windows/Linux (`L5-C`) ; Tristan et Hassan : `test_trajet`, `test_regul`, `test_surv` | Simon : adaptation hôte (`crit_hote.c`) ; Tristan : calibration `Kp/Ki` |
+| Séance 3 (1er / 4 déc.) | Simon Boisvert / Tristan Larabie | Samuel Caiado / Hassan Hashish | Traces `L5-B` et robustesse `L5-A` | Essais T11 à T18 sur le véhicule |
+| Démonstration finale (4 / 8 déc.) | Samuel Caiado / Hassan Hashish | Simon Boisvert / Tristan Larabie | Journal et vidéo | Scénarios S1 à S5 et défense technique |
+
+Cette répartition correspond au plan de l'équipe. Les commits individuels devront être confirmés avec l'historique Git.
 
 ## Partie II — Calculs préalables
 
 | Grandeur | Formule | Valeur | Vérifiée par |
 |---|---|---|---|
-| Fronts par fenêtre à 100 tr/min | 100 × 748 / 600 |  | T14 |
-| Résolution de la vitesse à 100 tr/min | 1 front / fronts par fenêtre |  | T14 |
-| Constante Q16.16 de la fenêtre de 100 ms | 600 × 65 536 / 748, arrondie |  | banc du lab. 3 |
-| Fronts du trajet de référence | 105 × 748 |  | T13 |
-| Durée prévue du trajet de référence | somme des tours / (tr/min / 60) |  | T13 |
-| Commande initiale du régulateur à 150 tr/min | 150 × 100 / 340 |  | T14 |
-| Durée de masquage admise | 200 cycles / 4 MHz |  | T11 |
-| Occupation de la file au pire cas prévu |  |  | T11 |
+| Fronts par fenêtre à 100 tr/min | `100 × 748 / 600` | **124,67 fronts par 100 ms** | T14 |
+| Résolution de la vitesse à 100 tr/min | `1 / 124,67` | **0,00802 = 0,802 %** par front, soit 0,802 tr/min | T14 |
+| Constante Q16.16 de la fenêtre de 100 ms | `arrondi(600 × 65 536 / 748)` | **52 569** | `projet.h` |
+| Fronts du trajet de référence | `105 × 748` | **78 540 fronts** | T13 |
+| Durée théorique du trajet, hors arrêts et rampe | `60 × (20/150 + 40/250 + 15/100 + 30/200)` | **35,6 secondes** | T13 |
+| Commande initiale du régulateur à 150 tr/min | `150 × 100 / 340` | **44,12 % PWM** | T14 |
+| Durée maximale admise du masquage | `200 / (4 × 10⁶)` | **50 µs** | T11 |
+| Occupation maximale de la file | `EVQ_CAPACITE` | **32 événements** | T11 |
+
+La durée de 35,6 secondes représente un trajet idéal à vitesse constante. Le temps réel est différent en raison des accélérations, des changements de vitesse et des arrêts.
 
 ## Partie II — Automate (L5-B)
 
-| Date | Version de la table (somme) | Résultat du vérificateur | Erreurs et contre-exemples | Correction |
+| Date / contexte | Version de la table (somme) | Résultat du vérificateur | Erreurs et contre-exemples | Correction |
 |---|---|---|---|---|
-|  |  |  |  |  |
+| Validation Windows du Jalon 3 (date exacte à confirmer) | `automate/automate.json` — **F08C26FE** | **OK : 7 états accessibles, 12 entrées, 84 couples explorés, 7 invariants, 0 erreur, 0 avis** | Aucune erreur sur le modèle du véhicule | Modèle validé et code généré |
+| Vérification du contre-exemple fourni | `automate/exemple.json` — **6B6F7E97** | **ÉCHEC volontaire : 1 erreur** | Retour `ALARME → MARCHE` sans acquittement | L'outil détecte une transition qui viole un invariant |
 
-Invariants imposés et ajoutés par l'équipe :
+### Invariants imposés et vérifiés
 
 | Invariant | Type | Pourquoi | Résultat |
 |---|---|---|---|
-|  |  |  |  |
+| Moteur à 0 dans `INIT`, `PRET`, `ARRET_EVENT`, `ARRET_URGENCE`, `DEFAUT` | Sortie | Garantir un état sûr | OK |
+| Aucune reprise directe d'un arrêt ou défaut vers MANUEL ou AUTONOME | Transition interdite | Exiger un acquittement et un nouveau démarrage | OK |
+| `ESTOP` toujours prioritaire | Priorité | Arrêter le moteur avant tout autre événement | OK |
+| Alarme active implique moteur arrêté | Sortie | Empêcher la propulsion pendant une alarme | OK |
+| Un défaut impose l'alarme | Sortie | Signaler les défauts | OK |
+| Retour possible vers `PRET` | Retour | Éviter un état bloquant définitif | OK |
+| Tous les états sont accessibles | Accessibilité | Vérifier la couverture du modèle | OK |
 
-Version fautive conservée : fichier `…`, validation Git `…`, contre-exemple :
+### Version fautive et contre-exemple
 
+Le fichier `hote/automate/exemple.json` a été utilisé pour démontrer la détection d'un invariant violé. Il s'agit de l'exemple fourni avec l'outil et non d'une ancienne version prouvée de l'automate du véhicule.
+
+Le rapport est conservé dans `hote/automate/rapport_exemple_fautif.txt`.
+
+```text
+Invariant violé : aucune reprise sans acquittement
+
+ARRET --SURCHAUFFE--> ALARME --BOUTON--> MARCHE
+
+Entrées : SURCHAUFFE BOUTON
+
+RESULTAT : ECHEC — 1 erreur
 ```
-(copier ici le contre-exemple produit par l'outil)
-```
 
-Correspondance entre les événements de la file et les entrées du modèle
-(traduction faite dans `fsm.c`) :
+L'identifiant Git d'une éventuelle version fautive propre à l'équipe reste à ajouter.
 
-| Événement, garde | Entrée du modèle |
+**Captures de vérification et du contre-exemple :**
+
+<img src="preuves/partie_II/Lab4.t12.1.png" alt="Contre-exemple de l'automate" width="950">
+
+<img src="preuves/partie_II/Lab4.t12.2.png" alt="Rapport de la version fautive" width="950">
+
+<img src="preuves/partie_II/Lab4.t12.png" alt="Vérification de l'automate" width="950">
+
+### Correspondance entre les événements de la file et les entrées du modèle
+
+La traduction est réalisée dans `fsm.c`.
+
+| Événement ou condition | Entrée du modèle |
 |---|---|
-|  |  |
+| `EV_ESTOP` | `ESTOP` |
+| `EV_DEFAUT` | `DEFAUT` |
+| `EV_THERMIQUE` au seuil d'arrêt | `THERMIQUE` |
+| `EV_PIR` ou SW2 actif en marche | `OBSTACLE` |
+| SW1 actif en AUTONOME | `FEU` |
+| Fin de trajet / `EV_FIN` | `FIN` |
+| `EV_TOUCHE` avec garde d'acquittement satisfaite | `ACQUIT` |
+| `EV_USER` en marche | `STOP_USER` |
+| `EV_USER` à l'arrêt en MANUEL | `USER_MAN` |
+| `EV_USER` à l'arrêt en AUTONOME | `USER_AUT` |
+| Ressources correctement initialisées | `INIT_OK` |
+| Échec de l'initialisation des ressources | `INIT_KO` |
 
-Comparaison des traces (au moins trois séquences) :
+### Comparaison des traces — T12
 
-| Séquence | Pas | Hôte Windows | Hôte Linux | Cible (commande `g`) |
+| Séquence | Pas exécutés / lignes comparées | Windows | Linux | STM32 |
 |---|---|---|---|---|
-|  |  |  |  |  |
+| `sequence1.txt` | **9 pas / 10 lignes identiques** | OK, 0 écart | À confirmer | `G,echecs=0` observé séparément |
+| `sequence2.txt` | **9 pas / 10 lignes identiques** | OK, 0 écart | À confirmer | `G,echecs=0` observé séparément |
+| `sequence3.txt` | **8 pas / 9 lignes identiques** | OK, 0 écart | À confirmer | `G,echecs=0` observé séparément |
+
+Les trois comparaisons réalisées sur Windows indiquent zéro différence entre le modèle et le code généré.
+
+Les captures fournies ne prouvent pas encore une comparaison identique sur Linux ou une comparaison pas à pas sur la STM32.
+
+**Captures des essais :**
+
+<img src="preuves/partie_II/Lab4.t12.GOOD.ESSAY.png" alt="Validation de l'automate sans erreur" width="1050">
+
+<img src="preuves/partie_II/Lab4.t12.3.png" alt="Comparaison des traces de l'automate" width="1050">
+
+<img src="preuves/partie_II/Lab4.t12.4.png" alt="Résultats des séquences de l'automate" width="1050">
 
 ## Partie II — File d'événements et sections critiques (L5-A)
 
 | Question | Réponse de l'équipe | Preuve |
 |---|---|---|
-| Producteurs (gestionnaires) et consommateur |  |  |
-| Instructions placées dans la section critique |  |  |
-| Politique de débordement retenue, et pourquoi |  |  |
-| Mécanisme de garantie pour E-Stop et défaut |  |  |
-| `crit_autotest` (commande `c`) : cas réussis |  |  |
-| `crit_max_cycles` relevé (repos, scénario S3, rafale) |  |  |
-| `evq_max` relevé (repos, scénario S3, rafale) |  |  |
-| Rafale `e` : événements acceptés, refusés, consommés |  |  |
-| Délai de E-Stop pendant une rafale |  |  |
+| Producteurs et consommateur | Les producteurs comprennent les interruptions EXTI (E-Stop, PIR, TouchPad), SysTick et l'interruption logicielle de rafale `EXTI15`. Le consommateur est la boucle principale avec `evq_pop()` et `fsm`. | `evq.c`, `crit_test.c`, T11 |
+| Instructions dans la section critique | Lecture et modification de `tete`, `queue`, `nombre`, `debordements`, `total`, `max_occupation`, ainsi que copie des événements dans `evq_push` et `evq_pop`. | `evq.c`, `crit.s` |
+| Politique de débordement | Quand les 32 places sont occupées, `evq_push` refuse l'événement supplémentaire, incrémente `debordements` et conserve l'intégrité des indices. | `evq.c` |
+| Garantie E-Stop et défaut | Les événements prioritaires sont mémorisés séparément lorsque la file est pleine. `evq_pop` traite E-Stop avant le défaut. L'E-Stop coupe également le moteur directement dans son interruption. | `evq.c`, `fsm.c` |
+| `crit_autotest` avec commande `c` | **5 vérifications codées**, couvrant notamment le masquage, la restauration et l'imbrication. Les captures montrent `C,echecs=0`. | `crit_test.c`, captures T11 |
+| `crit_max_cycles` | **38 cycles** dans les résumés T17 et T18 ; **39 cycles** dans certaines lignes T11. Les valeurs propres à chaque contexte ne sont pas toutes isolées. | Captures T11, T17 et T18 |
+| `evq_max` | **2** dans les résumés T17 et T18 ; **3** dans certaines trames T15. Le maximum pendant la rafale n'est pas isolé. | Captures T15, T17 et T18 |
+| Rafale `e` | 40 événements sont demandés avec `crit_rafale(ESSAI_RAFALE_N)`. Les nombres exacts acceptés, refusés et consommés restent à relever. | `crit_test.c` |
+| Délai E-Stop pendant rafale | L'exigence est un arrêt en **moins de 1 ms**. La mesure DWT correspondante n'est pas fournie. | À mesurer |
 
-## Partie II — Réglage du régulateur
+Le mécanisme de section critique utilise `PRIMASK` pour masquer temporairement les interruptions et restaurer ensuite leur état initial. Cela permet de protéger les données partagées tout en limitant le temps de masquage.
 
-Consigner chaque essai, y compris ceux qui échouent : c'est la justification
-des gains retenus.
+Le résultat observé de 38 à 39 cycles est inférieur à la limite de 200 cycles.
 
-| Essai | Kp (Q8) | Ki (Q8) | Consigne (tr/min) | Vitesse à 2 s | Erreur (%) | Dépassement | Observation |
-|---|---|---|---|---|---|---|---|
-| 1 | 26 | 26 |  |  |  |  |  |
-|  |  |  |  |  |  |  |  |
+### Résultat du banc `test_evq`
 
-Gains retenus : Kp = `…`, Ki = `…` — raison :
+Le test exécuté sur Windows/MSYS2 indique **11 cas réussis et 0 échec**.
+
+**Captures T11 :**
+
+<img src="preuves/partie_II/Lab4.t11.3.png" alt="Banc test_evq sous Windows" width="1000">
+
+<img src="preuves/partie_II/Lab4T11.1.png" alt="Test des sections critiques" width="1000">
+
+<img src="preuves/partie_II/Lab4t11.png" alt="Autotest de la file d'événements" width="1000">
+
+<img src="preuves/partie_II/Lab4.t11.2.png" alt="Mesures des sections critiques" width="1000">
+
+La commande `q` vérifie la file d'événements, tandis que `c` vérifie les sections critiques.
+
+Un résultat `RESULTAT : OK` de la télémétrie ne remplace pas la mesure du délai entre E-Stop et la commande moteur nulle.
+
+## Partie II — Réglage du régulateur (E17)
+
+Le régulateur de vitesse utilisé est de type PI incrémental. Il est exécuté toutes les **100 ms** et utilise des calculs en virgule fixe Q8.
+
+L'équation utilisée est :
+
+`u = u + Kp(e - e_précédente) + Ki × e`
+
+La commande est limitée entre zéro et le plafond demandé afin de respecter les limitations de vitesse.
+
+### Tableau des essais
+
+| Essai | Kp (Q8) | Ki (Q8) | Consigne (tr/min) | Vitesse mesurée | Erreur (%) | Dépassement | Observation |
+|---|---:|---:|---:|---:|---:|---|---|
+| Premier passage S1 à 3235 ms | 26 | 26 | 150 | Non évaluée à 2 s | — | — | Segment maintenu moins de 2 secondes |
+| Deuxième passage S1 à 8635 ms | 26 | 26 | 150 | **151,6 tr/min** | **+1,1 %** | Non relevé | Conforme à ± 10 % |
+| S2 à 15635 ms | 26 | 26 | 250 | **250,3 tr/min** | **+0,1 %** | Non relevé | Conforme à ± 10 % |
+| S3 à 25235 ms | 26 | 26 | 100 | **100,3 tr/min** | **+0,3 %** | Non relevé | Conforme à ± 10 % |
+| S4 | 26 | 26 | 200 | À compléter | — | — | Mesure à 2 secondes non isolée |
+
+### Gains retenus
+
+**Kp = 26 et Ki = 26 (Q8).**
+
+Ces valeurs correspondent au code disponible. Les résultats observés montrent une erreur inférieure à 10 % pour les segments S1, S2 et S3.
+
+Cependant, les captures ne documentent pas une série d'essais avec plusieurs couples de gains. Une comparaison expérimentale des gains doit être ajoutée si elle a été réalisée par l'équipe.
+
+### Captures T14 — Régulation et trajet
+
+<img src="preuves/partie_II/T14.jpeg" alt="Régulation T14" width="550">
+
+<img src="preuves/partie_II/T14.1.jpeg" alt="Régulation T14 essai 1" width="550">
+
+<img src="preuves/partie_II/T14.2.jpeg" alt="Régulation T14 essai 2" width="550">
+
+<img src="preuves/partie_II/T14.3.jpeg" alt="Régulation T14 essai 3" width="550">
+
+<img src="preuves/partie_II/T14.4.jpeg" alt="Régulation T14 essai 4" width="550">
+
+<img src="preuves/partie_II/T14.5.jpeg" alt="Régulation T14 essai 5" width="550">
+
+### Analyse de la régulation avec la télémétrie
+
+<img src="preuves/partie_II/Lab4t17.1.png" alt="Mesures de vitesse et erreurs PI" width="1050">
 
 ## Partie II — Relevés de la partie II
 
-| Essai | Relevé | Valeur | Preuve (fichier) |
+| Essai | Relevé | Valeur ou observation | Preuve |
 |---|---|---|---|
-| T13 | Distance aux changements de segment (20, 60, 75) et à la fin (105) |  |  |
-| T13 | Reprise après un arrêt au feu rouge : distance avant / après |  |  |
-| T14 | Erreur 2 s après chaque changement de consigne (quatre segments) |  |  |
-| T14 | Plafond abaissé pendant S2 : commande et vitesse |  |  |
-| T15 | Délai entre la commande `s` et l'état DÉFAUT |  |  |
-| T15 | Délai entre la commande `n` et l'état DÉFAUT |  |  |
-| T16 | Limitation à 42,0 °C ; arrêt à 52,0 °C ; sortie à 25,0 °C |  |  |
-| T18 | Initialisation : durée de INIT, ressources vérifiées |  |  |
-| T18 | Démarrage avec un module absent (commande `d`) |  |  |
+| T13 / E16 | Changements de segment | **0 → 1 à 0 tour ; 1 → 2 à 20,3 tours ; 2 → 3 à 60,1 tours**. Des photos montrent aussi la fin à 105 tours. | `Lab4t17.1.png`, `T13.jpeg`, `T13.4.jpeg` |
+| T13 / E16 | Reprise après feu rouge | 4 événements présents dans la trace « feu ». La distance précise immédiatement avant et après la reprise reste à isoler. | `Lab4t17.1.png`, photos T13 |
+| T14 / E17 | Erreur à 2 secondes | S1 : +1,1 % ; S2 : +0,1 % ; S3 : +0,3 %. S4 non disponible dans le résumé. | `Lab4t17.1.png` |
+| T14 / E17 | Abaissement du plafond pendant S2 | Limitation codée et photographies disponibles ; mesure synchronisée de la consigne et de la vitesse à compléter. | `T14.1.jpeg` à `T14.5.jpeg` |
+| T15 / E18 | Défaut de sens `s` | Passage à l'état DÉFAUT, code 3, LCD « DEF SENS ». Délai exact non mesuré. | `Lab4.t15.png`, `T15.jpeg` |
+| T15 / E18 | Encodeur muet `n` | Passage à l'état DÉFAUT, code 4. Délai exact non mesuré. | `Lab4.t15.1.png`, `T15.1.jpeg` |
+| T16 / E19–E20 | Température à 42 °C | `temp_c_x10=420`, plafond ramené à 30 %. | `Lab4.t16.png`, `T16.1.jpeg` |
+| T16 / E19–E20 | Température à 52 °C | `temp_c_x10=520`, arrêt thermique et affichage `THERMIQUE`. | `Lab4t16.2.png`, `T16.jpeg` |
+| T16 / E19–E20 | Retour à 25 °C et humidité | Captures d'injection disponibles ; seuils et hystérésis à confirmer avec une trace dédiée. | `Lab4.t16.3.png`, `Lab4t16.3.png`, `Labt16.1.png` |
+| T17 / E21 | Acquisition « trajet » | **150 trames valides**, 5,07 Hz, 0 événement E, mode 0, segment 0 et vitesse 0. Il s'agit d'une acquisition à l'arrêt. | `Lab4t17.png` |
+| T17 / E21 | Acquisition « feu rouge » | **150 trames valides**, 4 événements E, 5,00 Hz, `ticks_perdus=0`, `crit_max_cycles=38`, `RESULTAT : OK`. | `Lab4t17.1.png` |
+| T18 / E22 | Initialisation | Cinq modules I²C détectés : `2D`, `38`, `39`, `3E`, `5A`. Les cinq diagnostics affichent 1. Durée INIT non chronométrée. | `Lab4t18.png`, `Lab4t18.1.png` |
+| T18 / E22 | État sûr et régularité | **149 trames valides**, 5 Hz, `ticks_perdus=0`, PWM nul à l'arrêt, `RESULTAT : OK`. Le RESET pendant la marche doit encore être documenté spécifiquement. | `Lab4t18.3.png` |
+| T18 / E22 | Défaut I²C | LCD « DEF I2C » et valeur interne `erreurs=1736` observées. L'absence du module dès INIT n'est pas démontrée. | `T18.jpeg`, `Lab4t18.2.png` |
+
+### T13 — Preuves photographiques du trajet
+
+Les photographies présentent les différentes étapes du trajet autonome sur le LCD, les segments parcourus et la distance cumulée.
+
+<img src="preuves/partie_II/T13.jpeg" alt="Trajet T13" width="550">
+
+<img src="preuves/partie_II/T13.1.jpeg" alt="Trajet T13 étape 1" width="550">
+
+<img src="preuves/partie_II/T13.2.jpeg" alt="Trajet T13 étape 2" width="550">
+
+<img src="preuves/partie_II/T13.3.jpeg" alt="Trajet T13 étape 3" width="550">
+
+<img src="preuves/partie_II/T13.4.jpeg" alt="Trajet T13 à 105 tours" width="550">
+
+<img src="preuves/partie_II/T13.5.jpeg" alt="Trajet T13 fin" width="550">
+
+### T15 — Défauts d'encodeur et de sens
+
+Les captures montrent les réactions de l'automate lorsqu'un sens incorrect ou un encodeur muet est simulé en mode essai.
+
+<img src="preuves/partie_II/Lab4.t15.png" alt="Défaut de sens T15" width="850">
+
+<img src="preuves/partie_II/Lab4.t15.1.png" alt="Encodeur muet T15" width="850">
+
+<img src="preuves/partie_II/T15.jpeg" alt="Affichage DEF SENS" width="850">
+
+<img src="preuves/partie_II/T15.1.jpeg" alt="Affichage défaut encodeur" width="850">
+
+### T16 — Protection thermique et mode essai
+
+Les captures montrent les températures injectées, la limitation de vitesse, l'arrêt thermique et les informations affichées sur le LCD.
+
+<img src="preuves/partie_II/Lab4.t16.png" alt="Limitation thermique 42 degrés" width="850">
+
+<img src="preuves/partie_II/Lab4.t16.3.png" alt="Retour à température normale" width="850">
+
+<img src="preuves/partie_II/Lab4t16.2.png" alt="Arrêt thermique 52 degrés" width="850">
+
+<img src="preuves/partie_II/Lab4t16.3.png" alt="Résultat du mode essai" width="850">
+
+<img src="preuves/partie_II/Labt16.1.png" alt="Télémétrie du mode essai" width="850">
+
+<img src="preuves/partie_II/T16.jpeg" alt="LCD thermique" width="850">
+
+<img src="preuves/partie_II/T16.1.jpeg" alt="LCD limitation thermique" width="850">
+
+### T17 — Télémétrie étendue
+
+Deux acquisitions d'environ 30 secondes ont été analysées.
+
+La première contient 150 trames valides, mais les valeurs de vitesse, de mode et de segment restent nulles. Elle représente donc une acquisition à l'arrêt et non un trajet complet.
+
+La deuxième contient 150 trames valides et quatre événements. Elle montre une cadence de 5 Hz, des changements de segment et un fonctionnement de la régulation.
+
+<img src="preuves/partie_II/Lab4t17.png" alt="Analyse T17 acquisition à l'arrêt" width="1050">
+
+<img src="preuves/partie_II/Lab4t17.1.png" alt="Analyse T17 scénario feu rouge" width="1050">
+
+### T18 — Initialisation, état sûr et défaut I²C
+
+Les captures démontrent la détection des cinq périphériques I²C, les diagnostics du système, le fonctionnement de la télémétrie et un défaut de communication simulé.
+
+<img src="preuves/partie_II/Lab4t18.png" alt="Diagnostic initial T18" width="1000">
+
+<img src="preuves/partie_II/Lab4t18.1.png" alt="Balayage I2C T18" width="1000">
+
+<img src="preuves/partie_II/Lab4t18.2.png" alt="Compteur erreurs I2C T18" width="1000">
+
+<img src="preuves/partie_II/Lab4t18.3.png" alt="Télémétrie T18" width="1000">
+
+<img src="preuves/partie_II/T18.jpeg" alt="LCD défaut I2C" width="1000">
 
 ## Partie II — Portage (L5-C)
 
-| | Windows x86-64 | Linux x86-64 | STM32 |
+| Élément | Windows x86-64 | Linux x86-64 | STM32 |
 |---|---|---|---|
-| Compilateur et version |  |  |  |
-| Options |  |  |  |
-| Tailles : `int`, `long`, pointeur, `size_t` |  |  |  |
-| Fichiers remplacés (couche d'adaptation) |  |  |  |
-| `test_evq` / `test_tableau` |  |  |  |
-| `test_trajet` / `test_regul` / `test_surv` |  |  |  |
-| `test_automate` (traces) |  |  |  |
-| Rejeu de la trace du scénario `…` |  |  |  |
-| Rejeu de la trace du scénario `…` |  |  |  |
+| Compilateur et version | GCC via MSYS2, version exacte à relever | GCC Ubuntu/WSL, version à confirmer | `arm-none-eabi-gcc`, version à relever |
+| Options | `-std=gnu11 -Wall -Wextra -O0 -g -I../Core/Inc` | Même configuration prévue, exécution à confirmer | Options CubeIDE à relever |
+| Tailles `int`, `long`, pointeur, `size_t` | Valeurs attendues : 4 / 4 / 8 / 8 octets | Valeurs attendues : 4 / 8 / 8 / 8 octets | Valeurs attendues : 4 / 4 / 4 / 4 octets |
+| Couche d'adaptation | `hote/crit_hote.c` | `hote/crit_hote.c` | `Core/Src/crit.s` et pilotes réels |
+| `test_evq` / `test_tableau` | `test_evq` : **11 cas, 0 échec** ; `test_tableau` à confirmer | À confirmer | `q` visible ; `f` non validée en raison d'un blocage observé |
+| `test_trajet`, `test_regul`, `test_surv` | Sources disponibles, résultats complets non fournis | À confirmer | Fonctions visibles dans les essais T13 à T17 |
+| `test_automate` | **3 séquences, 0 écart** | À confirmer | Commande `g`, vérification complète à documenter |
+| Rejeu `t17_trajet.log` | Acquisition à l'arrêt ; rejeu non démontré | Rejeu non démontré | Acquisition seulement |
+| Rejeu `t17_feu.log` | 150 trames, 4 événements ; rejeu non démontré | Rejeu non démontré | Acquisition seulement |
 
-Différences observées et explication :
+### Différences observées et explication
+
+Les tests réalisés sur Windows permettent de vérifier le fonctionnement des programmes hôte, notamment l'automate et la file d'événements. Les résultats disponibles indiquent 11 cas réussis pour `test_evq` et aucune différence pour les trois traces de l'automate.
+
+Le portage nécessite toutefois de vérifier que les mêmes décisions sont obtenues sur Windows, Linux et STM32. Les tailles des types diffèrent selon l'architecture et la convention ABI utilisée. Il est donc important d'utiliser des types de taille fixe, notamment `uint8_t`, `uint16_t` et `uint32_t`, lorsque la représentation exacte des données est nécessaire.
+
+Les tailles présentées dans le tableau sont des valeurs attendues selon les plateformes et non des mesures `sizeof` effectuées sur les trois systèmes.
+
+Les captures de T17 prouvent la validité des trames enregistrées, mais pas encore l'identité des décisions après rejeu sur les trois environnements. Une comparaison du rejeu reste à compléter pour démontrer entièrement L5-C.
+
+La première acquisition T17 présente aussi un intervalle négatif de −200 ms. Un RESET durant l'acquisition pourrait expliquer cette observation, mais cette cause n'est pas confirmée.
 
 ## Partie II — Décision collective et désaccord (L5-D)
 
-Décision technique prise en équipe :
+### Décision technique
 
 | Élément | Contenu |
 |---|---|
-| Question à trancher |  |
-| Options envisagées |  |
-| Critères |  |
-| Choix et raison |  |
-| Résultat observé après coup |  |
+| Question à trancher | Comment éviter une corruption de la file lorsqu'une interruption se produit pendant la modification de ses indices ? |
+| Options envisagées | A : ne pas masquer les interruptions ; B : utiliser `PRIMASK` pendant une courte section critique ; C : masquer les interruptions pendant toute la boucle principale |
+| Critères | Protection des données partagées, délai E-Stop, gestion de l'imbrication et compatibilité avec les tests hôte |
+| Choix et raison | Le code utilise la solution B, avec `crit_entrer` et `crit_sortir`. L'état initial de `PRIMASK` est restauré après la section critique. |
+| Résultat observé | Autotest `c` sans échec ; `crit_max_cycles` de 38 à 39 cycles ; `ticks_perdus=0` dans les acquisitions |
 
-Désaccord (réel, ou scénario de `dossier/scenario_desaccord.md`) :
+Ce choix est présent dans le code, mais les captures ne permettent pas de confirmer que les trois options ont réellement été discutées en équipe. La décision collective doit être validée par les membres avant la remise.
+
+### Désaccord — scénario à confirmer par l'équipe
 
 | Élément | Contenu |
 |---|---|
-| Objet du désaccord |  |
-| Position de chacun |  |
-| Démarche suivie |  |
-| Issue |  |
+| Objet du désaccord | Gestion d'un E-Stop reçu pendant une saturation de la file |
+| Position de chacun | Première option : traiter tous les événements dans une file commune. Deuxième option : donner une priorité séparée aux événements critiques. |
+| Démarche suivie | Comparer les conséquences possibles de la saturation, relire les exigences de sécurité et tester une rafale de 40 événements. |
+| Issue | Le code disponible mémorise séparément E-Stop et défaut et leur donne une priorité particulière. |
+
+**Important :** ce tableau représente une analyse technique possible, pas un désaccord historique confirmé. Les positions réelles des membres doivent être ajoutées si elles sont connues. Sinon, il faut présenter ce passage comme un scénario et non comme un événement effectivement survenu.
 
 ## Partie II — Séances
 
-### Séance 2 — date : `27 novembre 2026` — réalise : `Samuel Caiado` et `Hassan Hashish` / valide : `Simon Boisvert` et `Tristan Larabie`
+### Séance 2 — 27 novembre 2026
 
-- Objectifs :
-- Réalisé :
-- Problèmes rencontrés, hypothèses, essais :
-- Validations Git (auteur, identifiant, objet) :
-- À faire avant la séance 3 :
+**Réalise :** Samuel Caiado et Hassan Hashish  
+**Valide :** Simon Boisvert et Tristan Larabie
+
+**Objectifs :**
+
+Préparer les modules de la partie 2 indépendants du matériel et mettre en place l'architecture du trajet autonome, du régulateur PI, de la surveillance des encodeurs et de l'automate.
+
+**État du travail documenté :**
+
+Le projet disponible contient les fichiers `trajet.c`, `regul.c`, `surv.c`, `essai.c` et `automate.json`. Le trajet est séparé en quatre segments, la régulation PI est exécutée à intervalles de 100 ms, et la surveillance permet de détecter différents défauts.
+
+**Problèmes et hypothèses :**
+
+Les principaux points techniques à traiter concernent la cohérence des transitions, la priorité des événements, la protection de la file et la gestion des limitations et défauts simulés.
+
+**Essais :**
+
+Les captures ultérieures montrent des validations de l'automate et des essais T13 à T16. Cependant, leurs dates individuelles ne sont pas précisées. Elles ne peuvent donc pas toutes être attribuées avec certitude à cette séance.
+
+**Validations Git :** à compléter à partir de l'historique réel.
+
+**À faire avant la séance 3 :**
+
+- Vérifier et générer l'automate.
+- Tester les sections critiques.
+- Valider les quatre segments du trajet.
+- Vérifier la régulation et les surveillances.
+- Exécuter les essais T11 à T18.
 
 ### Entre les séances 2 et 3
 
-- Réalisé :
-- Validations Git :
+**Réalisé ou disponible dans le projet :**
 
-### Séance 3 — date : `4 decembre 2026` — réalise : `Simon Boisvert` et `Tristan Larabie` / valide : `Samuel Caiado` et `Hassan Hashish`
+Les programmes hôte `test_evq`, `test_tableau`, `test_trajet`, `test_regul`, `test_surv` et `test_automate` sont présents dans le projet.
 
-- Objectifs :
-- Réalisé :
-- Problèmes rencontrés, hypothèses, essais :
-- Validations Git (auteur, identifiant, objet) :
-- À faire avant la démonstration finale :
+Les captures Windows montrent un résultat de **11 cas réussis sur 11** pour la file d'événements et **zéro écart** sur les trois séquences de vérification de l'automate.
 
-### Démonstration finale — date : `4 decembre 2026` — réalise : `Samuel Caiado` et `Hassan Hashish` / valide : `Simon Boisvert` et `Tristan Larabie`
+**Points à confirmer :**
 
-- Scénarios S1 à S5 : résultat de chacun
-- Questions posées et réponses à approfondir dans le rapport :
+Les résultats des tests Linux, les mesures chronométrées de l'E-Stop pendant une rafale, les valeurs exactes de débordement et les mesures complètes des quatre segments doivent être documentés davantage.
 
-## Vidéo de présentation (énoncé, section 7.2)
+**Validations Git :** à compléter avec les vrais commits.
 
-Durée visée : 7 à 10 minutes. Filmer les scénarios dès qu'ils fonctionnent, sans attendre la veille de la remise.
+### Séance 3 — 4 décembre 2026
 
-| Séquence | Durée prévue | Qui parle | Ce qui est montré (véhicule, afficheur, télémétrie, code) | Tournée le |
+**Réalise :** Simon Boisvert et Tristan Larabie  
+**Valide :** Samuel Caiado et Hassan Hashish
+
+**Objectifs :**
+
+Intégrer les modules de la partie 2 sur la STM32 et vérifier les sections critiques, la file d'événements, l'automate, le trajet autonome, la régulation, les protections et la télémétrie.
+
+**Réalisations documentées par les captures :**
+
+- **T11 :** les autotests `Q,echecs=0` et `C,echecs=0` sont visibles. Le banc Windows `test_evq` réussit les 11 cas.
+- **T12 :** l'automate possède 7 états, 12 entrées et 7 invariants. Le rapport indique zéro erreur. Trois séquences sont comparées sur Windows avec zéro écart.
+- **T13 :** les photographies du LCD montrent plusieurs segments du trajet et la fin à 105 tours.
+- **T14 :** les valeurs mesurées sont proches des consignes sur les segments S1, S2 et S3.
+- **T15 :** les simulations de sens opposé et d'encodeur muet provoquent des états de défaut.
+- **T16 :** la simulation de 42 °C provoque une limitation, tandis que celle de 52 °C provoque un arrêt thermique.
+- **T17 :** deux acquisitions de 30 secondes ont été réalisées, dont une à l'arrêt et une comprenant quatre événements.
+- **T18 :** les cinq périphériques sont détectés au démarrage. Une capture de télémétrie indique 149 trames valides à 5 Hz et `ticks_perdus=0`.
+
+**Problèmes rencontrés :**
+
+Une difficulté a été rencontrée lors de l'observation du compteur `i2c_erreurs` dans le débogueur. La fonction a d'abord été utilisée comme expression, alors que la variable interne `erreurs` devait être observée. Une capture montre ensuite la valeur `erreurs=1736`.
+
+Une autre difficulté concerne la commande `f`, qui provoque un arrêt du défilement de la télémétrie sur STM32. Le banc correspondant doit être vérifié et le problème corrigé avant de déclarer l'essai réussi sur la carte.
+
+Les résultats de télémétrie disponibles indiquent un fonctionnement à environ 5 Hz, mais certaines preuves demeurent incomplètes, notamment les rej eux Linux/STM32, les délais précis de surveillance et la mesure du délai E-Stop.
+
+**Validations Git :** à compléter avec les identifiants et auteurs des commits.
+
+**À faire avant la démonstration finale :**
+
+- Corriger ou diagnostiquer le blocage de la commande `f`.
+- Mesurer le délai d'E-Stop pendant une rafale.
+- Compléter le rejeu sur Linux et sur STM32.
+- Vérifier une absence de ressource dès l'initialisation.
+- Confirmer les mesures non encore documentées.
+
+### Démonstration finale — 4 décembre 2026
+
+**Date prévue dans le plan de l'équipe :** 4 décembre 2026. La tenue effective de la démonstration doit être confirmée.
+
+| Scénario | Résultat documenté | Vérification restante |
+|---|---|---|
+| S1 — Initialisation | Diagnostics des ressources à 1 et cinq périphériques I²C détectés | RESET pendant la marche et vérification des sorties matérielles |
+| S2 — Conduite manuelle | Fonctionnalités présentes dans le code et démonstrations précédentes | Preuve continue du scénario complet avec le firmware final |
+| S3 — Conduite autonome | Photos des segments, arrêt au feu et acquisition comportant quatre événements | Conserver une trace complète jusqu'à 105 tours |
+| S4 — Capteurs | Températures simulées de 42 et 52 °C, limitation et arrêt thermique | Traces dédiées PIR et humidité |
+| S5 — Défauts et priorités | Défauts de sens, encodeur et communication visibles | Mesure temporelle de l'E-Stop et essais de priorités combinées |
+
+**Questions posées lors de la démonstration :** à compléter après la séance. Aucune question n'est documentée dans les captures fournies.
+
+## Vidéo de présentation — Section 7.2
+
+La vidéo doit durer entre **7 et 10 minutes** et présenter le véhicule réel, les fonctions principales et deux explications techniques au minimum. Les scènes doivent être filmées sans coupure à l'intérieur de chaque scénario.
+
+| Séquence | Durée prévue | Qui parle | Ce qui est montré | Tournée le |
 |---|---|---|---|---|
-| Présentation de l'équipe, du véhicule et de l'architecture | 1 min |  |  |  |
-| Démonstration : conduite manuelle, trajet autonome, arrêt et reprise, E-Stop, défaut injecté | 4 min |  |  |  |
-| Explication technique du membre A (`Simon Boisvert`) : `…` | 45 s |  |  |  |
-| Explication technique du membre B (`Samuel Caiado`) : `…` | 45 s |  |  |  |
-| Explication technique du membre C (`Tristan Larabie`) : `…` | 45 s |  |  |  |
-| Explication technique du membre D (`Hassan Hashish`) : `…` | 45 s |  |  |  |
-| Bilan : limites, ce qui serait fait autrement | 1 min |  |  |  |
+| Présentation de l'équipe, du véhicule et de l'architecture | 1 min | Simon Boisvert | STM32, moteur, LCD, capteurs et architecture |
+| Démonstration physique | 4 min | Simon, Samuel, Tristan et Hassan | Conduite manuelle, trajet autonome, arrêt/reprise, E-Stop et injection de défaut |
+| Explication : file et sections critiques | 45 s | Simon Boisvert | `evq.c`, `crit.s`, `crit_max_cycles` |
+| Explication : automate formel | 45 s | Samuel Caiado | `automate.json`, rapport du vérificateur et contre-exemple |
+| Explication : régulateur PI | 45 s | Tristan Larabie | `regul.c`, consignes et vitesses mesurées |
+| Explication : trajet et surveillances | 45 s | Hassan Hashish | `trajet.c`, `surv.c`, T13, T15 et T16 |
+| Bilan et limites | 1 min | Équipe | Limites du système et améliorations possibles |
 
-Durée finale : `…` — fichier ou lien : `…` — outils de montage : `…`
+**Durée finale :** à renseigner.
+
+**Fichier ou lien :** à renseigner.
+
+**Date du tournage :** à renseigner.
+
+**Outils de montage :** à renseigner.
+
+Cette répartition de quatre membres doit être confirmée avec l'enseignant, puisque l'énoncé officiel décrit normalement une équipe de deux personnes.
 
 ## Sources et outils
 
 | Source ou outil | Usage |
 |---|---|
-| Compléments du laboratoire 4 et du projet |  |
-| Outil `automate.py` |  |
-| Corrigé du laboratoire 3 (le cas échéant) |  |
-| Fiches techniques, manuel |  |
-| Outils d'IA générative (outil, version, usage) ou « aucun usage » |  |
+| Énoncé du projet CEG3536, automne 2026 | Exigences E13 à E22, essais T11 à T18, vidéo et critères de sécurité |
+| Fichiers `Core`, `hote` et `outils` du projet | Vérification des constantes, commandes et comportements programmés |
+| `CEG_LAB_PROJET.zip` | 40 captures et photographies utilisées comme preuves |
+| `automate.py` | Vérification, génération et comparaison des traces de l'automate |
+| `telemetrie.py` | Analyse des trames et des mesures de régulation |
+| ChatGPT (OpenAI) | Aide à la structuration du journal, aux calculs préalables, à l'analyse du code et à la rédaction de la Partie II. Les essais et captures proviennent du projet et des fichiers fournis par l'équipe. |
+
+
+
